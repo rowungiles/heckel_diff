@@ -72,20 +72,17 @@ namespace HeckelDiff {
                              std::unordered_map<T, std::unique_ptr<Entry>> &symbol_table,
                              std::vector<Record<T>> &oa) {
 
-        size_t i = 0;
+        size_t i = o.size();
 
         std::function<void(Entry *&entry, const T &item)> l = [&oa, &i](Entry *&entry, const T &l_item) {
-
             entry->oc += 1;
-            entry->all_old_indexes. push(i);
-
+            entry->all_old_indexes.push(i);
             oa[i] = Record<T>(l_item, entry);
-
-            i += 1;
         };
 
-        // go backwards to preserve the order of stack indexes
-        for (auto it = o.end(); o.begin() != it; it -= 1) {
+        // go backwards so the top of each entry's stack is its lowest old index
+        while (i > 0) {
+            i -= 1;
             index_item(o[i], symbol_table, l);
         }
     }
