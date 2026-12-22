@@ -100,10 +100,6 @@ namespace HeckelDiff {
 
         for (const auto &record : na) {
 
-            if (new_index >= oa.size()) {
-                return;
-            }
-
             auto &entry = record.entry;
 
             auto old_index = entry->all_old_indexes.top();

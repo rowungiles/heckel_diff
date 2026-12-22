@@ -378,3 +378,18 @@ TEST(HeckelDiff, IGListKitWhenDeletingObjectsWithArrayOfEqualObjectsThatChangeCo
 
     delete expected;
 }
+
+// MARK: Regressions found by fuzzing
+TEST(HeckelDiff, MatchesItemsBeyondOriginalLength) {
+
+    std::vector<size_t> original {3};
+    std::vector<size_t> updated {0, 2, 3, 1, 1, 2};
+
+    std::vector<size_t> expected_inserted {0, 2, 1, 1, 2};
+    std::vector<size_t> expected_deleted {};
+    std::vector<size_t> expected_moved {3};
+    std::vector<size_t> expected_unchanged {};
+
+    testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
+                             &expected_moved, &expected_unchanged);
+}
