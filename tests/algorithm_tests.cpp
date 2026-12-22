@@ -18,7 +18,7 @@ void checkExpectedType(const std::vector<T> *result, const std::vector<T> &actua
 
     auto expected = *result;
 
-    EXPECT_EQ(expected.size(), actual.size());
+    ASSERT_EQ(expected.size(), actual.size());
 
     for (size_t i = 0; i < actual.size(); ++i) {
         EXPECT_EQ(expected[i], actual[i]);
