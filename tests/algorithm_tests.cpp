@@ -122,7 +122,8 @@ TEST(HeckelDiff, CharactersMoved) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    auto expected_moved = new std::vector<std::string> {"A", "D", "E"};
+    // "A" stays at index 0, so it is unchanged rather than moved
+    auto expected_moved = new std::vector<std::string> {"D", "E"};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, expected_moved, nullptr);
 
@@ -134,7 +135,7 @@ TEST(HeckelDiff, CharactersUnchanged) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    auto expected_unchanged = new std::vector<std::string> {"C"};
+    auto expected_unchanged = new std::vector<std::string> {"A", "C"};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, nullptr, expected_unchanged);
 

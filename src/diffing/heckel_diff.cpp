@@ -105,14 +105,7 @@ namespace HeckelDiff {
             auto old_index = entry->all_old_indexes.top();
             entry->all_old_indexes.pop();
 
-            // if we find an item that has moved but that may have had variance from oc to nc, allow a reverse lookup
-            if (old_index != NotFound && na[new_index] == oa[old_index]) {
-
-                na[new_index].set_index(old_index);
-            }
-
-            if (entry->nc == entry->oc && entry->oc > 0) {
-
+            if (old_index != NotFound) {
                 oa[old_index].set_index(new_index);
                 na[new_index].set_index(old_index);
             }
