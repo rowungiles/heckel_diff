@@ -292,6 +292,21 @@ TEST(HeckelDiff, ReferenceManualUnchanged) {
     delete expected_unchanged;
 }
 
+// The paper's block move example (page 265), where DEFG and AC swap places
+TEST(HeckelDiff, ReferenceManualBlockMove) {
+
+    std::vector<std::string> original {"A", "B", "C", "D", "E", "G"};
+    std::vector<std::string> updated {"D", "E", "F", "G", "A", "C"};
+
+    std::vector<std::string> expected_inserted {"F"};
+    std::vector<std::string> expected_deleted {"B"};
+    std::vector<std::string> expected_moved {"A", "C"};
+    std::vector<std::string> expected_unchanged {"D", "E", "G"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
 // Utilise several tests from IGListKit (https://github.com/Instagram/IGListKit) for more completeness.
 TEST(HeckelDiff, IGListKitWhenDiffingEmptyArraysThatResultHasNoChanges) {
 
