@@ -2,8 +2,8 @@
  * Copyright 2017 Rowun Giles - http://github.com/rowungiles
  */
 
-#ifndef helpers
-#define helpers
+#ifndef HECKEL_DIFF_HELPERS_HPP
+#define HECKEL_DIFF_HELPERS_HPP
 
 #include <string>
 #include <vector>
@@ -34,5 +34,6 @@ namespace HeckelDiffHelpers {
         return s;
     }
 
-#endif //helpers
-}
+}  // namespace HeckelDiffHelpers
+
+#endif  // HECKEL_DIFF_HELPERS_HPP
