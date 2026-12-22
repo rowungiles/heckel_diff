@@ -21,26 +21,14 @@ namespace HeckelDiff {
                                   std::unordered_map<T, std::unique_ptr<Entry>> &symbol_table,
                                   std::function<void(Entry *&entry, const T &l_item)> &lambda) {
 
-        std::unique_ptr<Entry> entry_ptr = nullptr;
-        Entry *entry;
-        auto is_new_item = false;
+        auto &slot = symbol_table[item];
 
-        if (symbol_table[item]) {
-
-            entry = symbol_table[item].get();
-
-        } else {
-
-            entry_ptr = std::make_unique<Entry>();
-            entry = entry_ptr.get();
-            is_new_item = true;
+        if (!slot) {
+            slot = std::make_unique<Entry>();
         }
 
+        Entry *entry = slot.get();
         lambda(entry, item);
-
-        if (is_new_item) {
-            symbol_table[item] = std::move(entry_ptr);
-        }
     }
 
     // Pass 1: Put new text into entry table
