@@ -362,10 +362,12 @@ TEST(HeckelDiff, IGListKitWhenInsertingObjectsWithArrayOfEqualObjectsThatChangeC
     std::vector<std::string> updated  {"dog", "dog", "dog", "dog"};
 
     auto expected = new std::vector<std::string> {"dog", "dog"};
+    auto expected_moved = new std::vector<std::string> {};
 
-    testExpectations<std::string>(original, updated, expected, nullptr, nullptr, nullptr);
+    testExpectations<std::string>(original, updated, expected, nullptr, expected_moved, expected);
 
     delete expected;
+    delete expected_moved;
 }
 
 TEST(HeckelDiff, IGListKitWhenDeletingObjectsWithArrayOfEqualObjectsThatChangeCountMatches) {
@@ -374,10 +376,12 @@ TEST(HeckelDiff, IGListKitWhenDeletingObjectsWithArrayOfEqualObjectsThatChangeCo
     std::vector<std::string> updated  {"dog", "dog"};
 
     auto expected = new std::vector<std::string> {"dog", "dog"};
+    auto expected_moved = new std::vector<std::string> {};
 
-    testExpectations<std::string>(original, updated, nullptr, expected, nullptr, nullptr);
+    testExpectations<std::string>(original, updated, nullptr, expected, expected_moved, expected);
 
     delete expected;
+    delete expected_moved;
 }
 
 // MARK: Regressions found by fuzzing

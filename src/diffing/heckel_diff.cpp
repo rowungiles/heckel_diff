@@ -234,7 +234,7 @@ namespace HeckelDiff {
 
             } else {
 
-                if (record == oa[i]) {
+                if (record.index() == i) {
 
                     unchanged.push_back(record.value);
 
