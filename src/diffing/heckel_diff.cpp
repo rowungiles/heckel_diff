@@ -49,7 +49,7 @@ namespace HeckelDiff {
             i += 1;
         };
 
-        for (auto it = n.begin(); n.end() > it; it += 1) {
+        while (i < n.size()) {
             index_item(n[i], symbol_table, l);
         }
     }
