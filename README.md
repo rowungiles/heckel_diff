@@ -2,7 +2,7 @@
 
 Project for learning C++. Inspired by IGListKit (https://github.com/Instagram/IGListKit).
 
-Based on Paul Heckel's linear time diffing paper (http://documents.scribd.com/docs/10ro9oowpo1h81pgh1as.pdf)
+Based on Paul Heckel's linear time diffing paper: "A technique for isolating differences between files", Communications of the ACM 21(4), 1978 (https://doi.org/10.1145/359460.359467)
 
 Feedback gratefully received.
 

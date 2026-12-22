@@ -1,6 +1,6 @@
 /*
  * Copyright 2017 Rowun Giles - http://github.com/rowungiles
- * http://documents.scribd.com/docs/10ro9oowpo1h81pgh1as.pdf
+ * https://doi.org/10.1145/359460.359467
  */
 
 #include "../include/heckel_diff.hpp"

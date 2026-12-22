@@ -240,7 +240,7 @@ static std::vector<std::string> delimited_reference_manual_n() {
     return HeckelDiffHelpers::components_seperated_by_delimiter(reference_manual_n, ' ');
 }
 
-// MARK: Testing the reference manual - http://documents.scribd.com/docs/10ro9oowpo1h81pgh1as.pdf
+// MARK: Testing the reference manual - https://doi.org/10.1145/359460.359467
 TEST(HeckelDiff, ReferenceManualInserted) {
 
     std::vector<std::string> original = delimited_reference_manual_o();
