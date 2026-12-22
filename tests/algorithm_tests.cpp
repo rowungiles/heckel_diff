@@ -394,3 +394,16 @@ TEST(HeckelDiff, MatchesItemsBeyondOriginalLength) {
     testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
                              &expected_moved, &expected_unchanged);
 }
+TEST(HeckelDiff, OldItemIsMatchedAtMostOnce) {
+
+    std::vector<size_t> original {2, 0, 3};
+    std::vector<size_t> updated {0, 2, 0};
+
+    std::vector<size_t> expected_inserted {0};
+    std::vector<size_t> expected_deleted {3};
+    std::vector<size_t> expected_moved {0, 2};
+    std::vector<size_t> expected_unchanged {};
+
+    testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
+                             &expected_moved, &expected_unchanged);
+}

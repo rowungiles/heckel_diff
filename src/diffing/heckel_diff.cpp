@@ -132,7 +132,9 @@ namespace HeckelDiff {
                     return;
                 }
 
-                if (na[new_index] != oa[old_index]) {
+                if (na[new_index].type != Record<T>::SymbolTableEntry ||
+                    oa[old_index].type != Record<T>::SymbolTableEntry ||
+                    na[new_index].entry != oa[old_index].entry) {
                     return;
                 }
 
