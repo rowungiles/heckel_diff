@@ -128,11 +128,7 @@ namespace HeckelDiff {
                 const auto new_index = i + direction;
                 const auto old_index = index + direction;
 
-                if (new_index >= na.size() || new_index >= oa.size()) {
-                    return;
-                }
-
-                if (old_index >= na.size() || old_index >= oa.size()) {
+                if (new_index >= na.size() || old_index >= oa.size()) {
                     return;
                 }
 
