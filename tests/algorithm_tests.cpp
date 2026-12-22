@@ -411,3 +411,15 @@ TEST(HeckelDiff, OldItemIsMatchedAtMostOnce) {
     testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
                              &expected_moved, &expected_unchanged);
 }
+
+// Issue #1: lines after an insert in the middle were reported as inserted
+TEST(HeckelDiff, SameEnd) {
+
+    std::vector<std::string> original {"1", "4", "5", "8", "9"};
+    std::vector<std::string> updated {"1", "4", "5", "6", "7", "8", "9"};
+
+    std::vector<std::string> expected_inserted {"6", "7"};
+    std::vector<std::string> expected_deleted {};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted, nullptr, nullptr);
+}
