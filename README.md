@@ -1,5 +1,7 @@
 # heckel-diff
 
+<img src="images/demo.gif" width="640" alt="Lettered tiles being inserted, deleted and moved as one list changes into another">
+
 Project for learning C++. Inspired by IGListKit (https://github.com/Instagram/IGListKit).
 
 Based on Paul Heckel's linear time diffing paper: "A technique for isolating differences between files", Communications of the ACM 21(4), 1978 (https://doi.org/10.1145/359460.359467)
@@ -25,7 +27,9 @@ The paper doesn't match repeated items unless they're next to something that alr
 The paper also finds blocks that swapped places but doesn't say which one moved. I use the longest increasing subsequence to pick, so as few items as possible are moved.
 
 ### Notes
-The tests have a wall_clock and cpu_clock (`TEST(HeckelDiff, Benchmark)`) test set to expect 16000 diffs to run in no greater than wall_clock 16.67ms (60fps). You may have to adjust this as your computer requires.
+`TEST(HeckelDiff, Benchmark)` checks that diffing 16,000 items takes no more than 16.67ms (60fps). You may have to adjust this for your computer. On an M3 Pro I can get to around 160,000 unique items using Release.
+
+Sorting 2,000 rows takes about 0.6ms on an M3 Pro, compared to 388ms for Swift's `difference(from:)` and 43ms for `NSArray`'s. If you replace fewer than about 20 of those rows, Apple's are faster (about 140 for `NSArray`'s).
 
 I use some of the non NSIndexPath test conditions from IGListKit (https://github.com/Instagram/IGListKit).
 
