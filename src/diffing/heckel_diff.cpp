@@ -3,11 +3,17 @@
  * https://doi.org/10.1145/359460.359467
  */
 
+/*
+ * Passes 1 to 5 are the matching from Heckel's paper.
+ * Pass 6 isn't in the paper. It matches leftover repeated items in order, inspired by IGListKit.
+ * Pass 7 collects the results. Finding the fewest moves (find_items_in_order) isn't in the paper either.
+ */
+
 #include "../include/heckel_diff.hpp"
+#include <algorithm>
 #include <string>
 #include <unordered_map>
 #include <vector>
-#include <stack>
 #include <limits>
 #include <memory>
 #include <functional>
@@ -42,7 +48,6 @@ namespace HeckelDiff {
         std::function<void(Entry *&entry, const T &item)> l = [&na, &i](Entry *&entry, const T &l_item) {
 
             entry->nc += 1;
-            entry->all_old_indexes.push(NotFound);
 
             na[i] = Record<T>(l_item, entry);
 
@@ -60,17 +65,18 @@ namespace HeckelDiff {
                              std::unordered_map<T, std::unique_ptr<Entry>> &symbol_table,
                              std::vector<Record<T>> &oa) {
 
-        size_t i = o.size();
+        size_t i = 0;
 
         std::function<void(Entry *&entry, const T &item)> l = [&oa, &i](Entry *&entry, const T &l_item) {
-            entry->oc += 1;
-            entry->all_old_indexes.push(i);
+
+            entry->old_indexes.push_back(i);
+
             oa[i] = Record<T>(l_item, entry);
+
+            i += 1;
         };
 
-        // go backwards so the top of each entry's stack is its lowest old index
-        while (i > 0) {
-            i -= 1;
+        while (i < o.size()) {
             index_item(o[i], symbol_table, l);
         }
     }
@@ -90,16 +96,32 @@ namespace HeckelDiff {
 
             auto &entry = record.entry;
 
-            auto old_index = entry->all_old_indexes.top();
-            entry->all_old_indexes.pop();
+            if (entry->nc == 1 && entry->old_indexes.size() == 1) {
 
-            if (old_index != NotFound) {
+                const auto old_index = entry->old_indexes.front();
+
                 oa[old_index].set_index(new_index);
                 na[new_index].set_index(old_index);
             }
 
             new_index += 1;
         }
+    }
+
+    // Match two items if they are equal and neither is already matched
+    template<typename T>
+    void Algorithm<T>::match_if_equal(const size_t new_index, const size_t old_index,
+                                      std::vector<Record<T>> &na,
+                                      std::vector<Record<T>> &oa) {
+
+        if (na[new_index].type != Record<T>::SymbolTableEntry ||
+            oa[old_index].type != Record<T>::SymbolTableEntry ||
+            na[new_index].entry != oa[old_index].entry) {
+            return;
+        }
+
+        na[new_index].set_index(old_index);
+        oa[old_index].set_index(new_index);
     }
 
     template<typename T>
@@ -120,14 +142,7 @@ namespace HeckelDiff {
                     return;
                 }
 
-                if (na[new_index].type != Record<T>::SymbolTableEntry ||
-                    oa[old_index].type != Record<T>::SymbolTableEntry ||
-                    na[new_index].entry != oa[old_index].entry) {
-                    return;
-                }
-
-                na[new_index].set_index(old_index);
-                oa[old_index].set_index(new_index);
+                match_if_equal(new_index, old_index, na, oa);
 
                 break;
             }
@@ -143,6 +158,9 @@ namespace HeckelDiff {
      * Observation 2
      * If a line has been found to be unaltered, and the lines immediately adjacent to it in both files are identical,
      * then these lines must be the same line. This information can be used to find blocks of unchanged lines.
+     *
+     * The paper also treats the start and end of both files as matching lines, so blocks can spread inwards from them.
+     * Rather than storing those imaginary lines, pass 4 begins with the first items and pass 5 with the last items.
      */
 
     // Pass 4: Find ascending connected blocks
@@ -154,6 +172,8 @@ namespace HeckelDiff {
         if (na.empty() || oa.empty()) {
             return;
         }
+
+        match_if_equal(0, 0, na, oa);
 
         for (const auto &record : na) {
 
@@ -171,10 +191,90 @@ namespace HeckelDiff {
             return;
         }
 
+        match_if_equal(na.size() - 1, oa.size() - 1, na, oa);
+
         for (auto j = na.size()-1; j != 0; --j) {
 
             find_unchanged_blocks(na[j], Descending, j, na, oa);
         }
+    }
+
+    // Pass 6: Pair up any remaining repeated items, in order
+    /*
+     * Not part of Heckel's paper, inspired by IGListKit. Repeated items that aren't next to a
+     * matched item are still unmatched at this point.
+     * Equal items are interchangeable, so pair each one with the first equal old item that is still free.
+     */
+    template<typename T>
+    void Algorithm<T>::pass6(std::vector<Record<T>> &na, std::vector<Record<T>> &oa) {
+
+        for (size_t new_index = 0; new_index < na.size(); ++new_index) {
+
+            if (na[new_index].index() != NotFound) {
+                continue;
+            }
+
+            auto &entry = *na[new_index].entry;
+
+            // skip old items that passes 3 to 5 have already matched
+            while (entry.next_old < entry.old_indexes.size() &&
+                   oa[entry.old_indexes[entry.next_old]].index() != NotFound) {
+                entry.next_old += 1;
+            }
+
+            if (entry.next_old < entry.old_indexes.size()) {
+
+                const auto old_index = entry.old_indexes[entry.next_old];
+
+                na[new_index].set_index(old_index);
+                oa[old_index].set_index(new_index);
+            }
+        }
+    }
+
+    // Find the largest set of matched items that are in the same order in both files.
+    /*
+     * Not part of Heckel's paper or IGListKit.
+     * This is the longest increasing subsequence of the old indexes, read in new order. These items can stay where
+     * they are, so every other matched item has moved. Items only shifted by inserts, deletes or other moves are not
+     * counted as moves themselves.
+     */
+    template<typename T>
+    std::vector<bool> Algorithm<T>::find_items_in_order(const std::vector<Record<T>> &na) {
+
+        // tails[k] is the new index of the item ending the best subsequence of length k + 1 so far
+        std::vector<size_t> tails;
+        std::vector<size_t> previous(na.size(), NotFound);
+
+        for (size_t i = 0; i < na.size(); ++i) {
+
+            if (na[i].index() == NotFound) {
+                continue;
+            }
+
+            const auto tail = std::lower_bound(tails.begin(), tails.end(), na[i].index(),
+                                               [&na](const size_t new_index, const size_t old_index) {
+                                                   return na[new_index].index() < old_index;
+                                               });
+
+            if (tail != tails.begin()) {
+                previous[i] = *(tail - 1);
+            }
+
+            if (tail == tails.end()) {
+                tails.push_back(i);
+            } else {
+                *tail = i;
+            }
+        }
+
+        std::vector<bool> in_order(na.size(), false);
+
+        for (auto i = tails.empty() ? NotFound : tails.back(); i != NotFound; i = previous[i]) {
+            in_order[i] = true;
+        }
+
+        return in_order;
     }
 
     template<typename T>
@@ -189,9 +289,11 @@ namespace HeckelDiff {
     }
 
     template<typename T>
-    auto Algorithm<T>::populate_new_items(const std::vector<Record<T>> &na, const std::vector<Record<T>> &oa) {
+    auto Algorithm<T>::populate_new_items(const std::vector<Record<T>> &na) {
 
         std::vector<T> inserted, moved, unchanged;
+
+        const auto in_order = find_items_in_order(na);
 
         size_t i = 0;
 
@@ -201,16 +303,13 @@ namespace HeckelDiff {
 
                 inserted.push_back(record.value);
 
+            } else if (in_order[i]) {
+
+                unchanged.push_back(record.value);
+
             } else {
 
-                if (record.index() == i) {
-
-                    unchanged.push_back(record.value);
-
-                } else if (record.entry == oa[record.index()].entry) {
-
-                    moved.push_back(record.value);
-                }
+                moved.push_back(record.value);
             }
 
             i += 1;
@@ -219,11 +318,12 @@ namespace HeckelDiff {
         return std::make_tuple(inserted, moved, unchanged);
     }
 
+    // Pass 7: Collect the results
     template<typename T>
-    const std::unordered_map<std::string, std::vector<T>> Algorithm<T>::pass6(std::vector<Record<T>> &na,
+    const std::unordered_map<std::string, std::vector<T>> Algorithm<T>::pass7(std::vector<Record<T>> &na,
                                                                         std::vector<Record<T>> &oa) {
 
-        const auto updates = populate_new_items(na, oa);
+        const auto updates = populate_new_items(na);
         const auto deleted = populate_deleted_items(oa);
 
         const std::unordered_map<std::string, std::vector<T>> results {
@@ -234,6 +334,31 @@ namespace HeckelDiff {
         };
 
         return results;
+    }
+
+    // Pass 7, for diff_indexes: Collect the results as positions
+    template<typename T>
+    IndexDiff Algorithm<T>::collect_indexes(const std::vector<Record<T>> &na, const std::vector<Record<T>> &oa) {
+
+        IndexDiff result;
+
+        const auto in_order = find_items_in_order(na);
+
+        for (size_t i = 0; i < oa.size(); ++i) {
+            if (oa[i].index() == NotFound) {
+                result.deleted.push_back(i);
+            }
+        }
+
+        for (size_t i = 0; i < na.size(); ++i) {
+            if (na[i].index() == NotFound) {
+                result.inserted.push_back(i);
+            } else if (!in_order[i]) {
+                result.moved.push_back(Move {na[i].index(), i});
+            }
+        }
+
+        return result;
     }
 
     template class Algorithm<std::string>;

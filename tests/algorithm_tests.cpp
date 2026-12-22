@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iomanip>
+#include <random>
 #include "gtest/gtest.h"
 #include "heckel_diff.hpp"
 #include "helpers.hpp"
@@ -110,7 +111,7 @@ TEST(HeckelDiff, CharactersDeleted) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    auto expected_deleted = new std::vector<std::string> {"X", "Y", "W", "A", "E"};
+    auto expected_deleted = new std::vector<std::string> {"X", "Y", "W", "E", "A"};
 
     testExpectations<std::string>(original, updated, nullptr, expected_deleted, nullptr, nullptr);
 
@@ -122,8 +123,8 @@ TEST(HeckelDiff, CharactersMoved) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    // "A" stays at index 0, so it is unchanged rather than moved
-    auto expected_moved = new std::vector<std::string> {"D", "E"};
+    // "D" and "E" are only shifted by inserts and deletes, so nothing has moved
+    auto expected_moved = new std::vector<std::string> {};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, expected_moved, nullptr);
 
@@ -135,7 +136,7 @@ TEST(HeckelDiff, CharactersUnchanged) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    auto expected_unchanged = new std::vector<std::string> {"A", "C"};
+    auto expected_unchanged = new std::vector<std::string> {"A", "C", "D", "E"};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, nullptr, expected_unchanged);
 
@@ -183,7 +184,7 @@ TEST(HeckelDiff, BlockMove) {
     std::vector<std::string> original{"A", "B", "C", "D", "E", "F", "G", "H"};
     std::vector<std::string> updated{"E", "F", "G", "H", "A", "B", "C", "D"};
 
-    auto expected_moved = new std::vector<std::string>{"E", "F", "G", "H", "A", "B", "C", "D"};
+    auto expected_moved = new std::vector<std::string>{"E", "F", "G", "H"};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, expected_moved, nullptr);
 
@@ -214,8 +215,8 @@ TEST(HeckelDiff, MixtureOfAllScenariosAndVariableLength) {
 
     auto expected_deleted = new std::vector<std::string> {"X", "W", "E"};
     auto expected_inserted = new std::vector<std::string> {"B", "Y"};
-    auto expected_moved = new std::vector<std::string> {"D", "E", "A", "Y"};
-    auto expected_unchanged = new std::vector<std::string> {"A", "C"};
+    auto expected_moved = new std::vector<std::string> {"Y"};
+    auto expected_unchanged = new std::vector<std::string> {"A", "C", "D", "E", "A"};
 
     testExpectations<std::string>(original, updated, expected_inserted,
                                   expected_deleted,
@@ -270,9 +271,7 @@ TEST(HeckelDiff, ReferenceManualMoved) {
     std::vector<std::string> original = delimited_reference_manual_o();
     std::vector<std::string> updated = delimited_reference_manual_n();
 
-    auto expected_moved = new std::vector<std::string> {"a", "mass", "of", "words", "falls", "upon", "the",
-                                                        "relevant", "facts", "like", "snow", ",", "covering", "up",
-                                                        "the", "details", "."};
+    auto expected_moved = new std::vector<std::string> {"like", "snow", ","};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, expected_moved, nullptr);
 
@@ -284,7 +283,9 @@ TEST(HeckelDiff, ReferenceManualUnchanged) {
     std::vector<std::string> original = delimited_reference_manual_o();
     std::vector<std::string> updated = delimited_reference_manual_n();
 
-    auto expected_unchanged = new std::vector<std::string> {};
+    auto expected_unchanged = new std::vector<std::string> {"a", "mass", "of", "words", "falls", "upon", "the",
+                                                            "relevant", "facts", "covering", "up", "the",
+                                                            "details", "."};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, nullptr, expected_unchanged);
 
@@ -321,7 +322,7 @@ TEST(HeckelDiff, IGListKitWhenSwappingObjectsThatResultHasMoves) {
     std::vector<size_t> original {1, 2};
     std::vector<size_t> updated {2, 1};
 
-    auto expected = new std::vector<size_t> {2, 1};
+    auto expected = new std::vector<size_t> {2};
 
     testExpectations<size_t>(original, updated, nullptr, nullptr, expected, nullptr);
 
@@ -333,7 +334,7 @@ TEST(HeckelDiff, IGListKitWhenMovingObjectsTogetherThatResultHasMoves) {
     std::vector<size_t> original {1, 2, 3, 3, 4};
     std::vector<size_t> updated {2, 3, 1, 3, 4};
 
-    auto expected = new std::vector<size_t> {2, 3, 1};
+    auto expected = new std::vector<size_t> {1};
 
     testExpectations<size_t>(original, updated, nullptr, nullptr, expected, nullptr);
 
@@ -347,7 +348,7 @@ TEST(HeckelDiff, IGListKitWhenDeletingItemsWithInsertsWithMovesThatResultHasInse
 
     auto expected_inserted = new std::vector<size_t> {9, 10};
     auto expected_deleted = new std::vector<size_t> {1, 8};
-    auto expected_moved = new std::vector<size_t> {2, 3, 4, 7, 6, 5};
+    auto expected_moved = new std::vector<size_t> {7, 6};
 
     testExpectations<size_t>(original, updated, expected_inserted, expected_deleted, expected_moved, nullptr);
 
@@ -392,8 +393,8 @@ TEST(HeckelDiff, MatchesItemsBeyondOriginalLength) {
 
     std::vector<size_t> expected_inserted {0, 2, 1, 1, 2};
     std::vector<size_t> expected_deleted {};
-    std::vector<size_t> expected_moved {3};
-    std::vector<size_t> expected_unchanged {};
+    std::vector<size_t> expected_moved {};
+    std::vector<size_t> expected_unchanged {3};
 
     testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
                              &expected_moved, &expected_unchanged);
@@ -405,8 +406,8 @@ TEST(HeckelDiff, OldItemIsMatchedAtMostOnce) {
 
     std::vector<size_t> expected_inserted {0};
     std::vector<size_t> expected_deleted {3};
-    std::vector<size_t> expected_moved {0, 2};
-    std::vector<size_t> expected_unchanged {};
+    std::vector<size_t> expected_moved {};
+    std::vector<size_t> expected_unchanged {2, 0};
 
     testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
                              &expected_moved, &expected_unchanged);
@@ -422,4 +423,229 @@ TEST(HeckelDiff, SameEnd) {
     std::vector<std::string> expected_deleted {};
 
     testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted, nullptr, nullptr);
+}
+
+// MARK: Moves
+TEST(HeckelDiff, InsertAtFrontMovesNothing) {
+
+    std::vector<std::string> original {"A", "B", "C"};
+    std::vector<std::string> updated {"X", "A", "B", "C"};
+
+    std::vector<std::string> expected_inserted {"X"};
+    std::vector<std::string> expected_deleted {};
+    std::vector<std::string> expected_moved {};
+    std::vector<std::string> expected_unchanged {"A", "B", "C"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+TEST(HeckelDiff, MovingOneItemReportsOneMove) {
+
+    std::vector<std::string> original {"A", "B", "C"};
+    std::vector<std::string> updated {"B", "C", "A"};
+
+    std::vector<std::string> expected_inserted {};
+    std::vector<std::string> expected_deleted {};
+    std::vector<std::string> expected_moved {"A"};
+    std::vector<std::string> expected_unchanged {"B", "C"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+// MARK: Repeated items
+// Matching the first old "X" instead of the one next to "B" would report a move
+TEST(HeckelDiff, RepeatedItemIsMatchedByFollowingItsNeighbour) {
+
+    std::vector<std::string> original {"A", "X", "B", "X"};
+    std::vector<std::string> updated {"B", "X"};
+
+    std::vector<std::string> expected_inserted {};
+    std::vector<std::string> expected_deleted {"A", "X"};
+    std::vector<std::string> expected_moved {};
+    std::vector<std::string> expected_unchanged {"B", "X"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+// As above, but the repeated item comes before its unique neighbour
+TEST(HeckelDiff, RepeatedItemIsMatchedByPrecedingItsNeighbour) {
+
+    std::vector<std::string> original {"X", "A", "X", "B"};
+    std::vector<std::string> updated {"A", "C", "X", "B"};
+
+    std::vector<std::string> expected_inserted {"C"};
+    std::vector<std::string> expected_deleted {"X"};
+    std::vector<std::string> expected_moved {};
+    std::vector<std::string> expected_unchanged {"A", "X", "B"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+TEST(HeckelDiff, OnlyRepeatedItemsAreMatchedInOrder) {
+
+    std::vector<std::string> original {"A", "B", "A", "B"};
+    std::vector<std::string> updated {"A", "A", "B", "B", "B"};
+
+    std::vector<std::string> expected_inserted {"B"};
+    std::vector<std::string> expected_deleted {};
+    std::vector<std::string> expected_moved {"A"};
+    std::vector<std::string> expected_unchanged {"A", "B", "B"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+// MARK: Start and end of the lists count as matched
+// Nothing is unique, so only the end of the lists shows that the last "B", "A" is the pair that was kept
+TEST(HeckelDiff, RepeatedItemsAreMatchedInwardsFromTheEnd) {
+
+    std::vector<std::string> original {"A", "A", "B", "B", "A"};
+    std::vector<std::string> updated {"B", "A"};
+
+    std::vector<std::string> expected_inserted {};
+    std::vector<std::string> expected_deleted {"A", "A", "B"};
+    std::vector<std::string> expected_moved {};
+    std::vector<std::string> expected_unchanged {"B", "A"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+// The first "A" is kept because it starts both lists, so the "A" after "B" is the one deleted
+TEST(HeckelDiff, RepeatedItemsAreMatchedInwardsFromTheStart) {
+
+    std::vector<std::string> original {"A", "B", "A", "C"};
+    std::vector<std::string> updated {"A", "C"};
+
+    std::vector<std::string> expected_inserted {};
+    std::vector<std::string> expected_deleted {"B", "A"};
+    std::vector<std::string> expected_moved {};
+    std::vector<std::string> expected_unchanged {"A", "C"};
+
+    testExpectations<std::string>(original, updated, &expected_inserted, &expected_deleted,
+                                  &expected_moved, &expected_unchanged);
+}
+
+// MARK: Positions
+// Apply the diff to the original list, as described in heckel_diff.hpp
+template <typename T>
+std::vector<T> applyIndexDiff(const std::vector<T> &original, const std::vector<T> &updated,
+                              const HeckelDiff::IndexDiff &changes) {
+
+    std::vector<size_t> removals = changes.deleted;
+    std::vector<std::pair<size_t, T>> additions;
+
+    for (const auto &index : changes.inserted) {
+        additions.push_back({index, updated.at(index)});
+    }
+
+    for (const auto &move : changes.moved) {
+        removals.push_back(move.from);
+        additions.push_back({move.to, original.at(move.from)});
+    }
+
+    std::sort(removals.rbegin(), removals.rend());
+    std::sort(additions.begin(), additions.end());
+
+    auto result = original;
+
+    for (const auto &index : removals) {
+        if (index >= result.size()) {
+            ADD_FAILURE() << "can't remove position " << index;
+            return result;
+        }
+        result.erase(result.begin() + index);
+    }
+
+    for (const auto &addition : additions) {
+        if (addition.first > result.size()) {
+            ADD_FAILURE() << "can't add at position " << addition.first;
+            return result;
+        }
+        result.insert(result.begin() + addition.first, addition.second);
+    }
+
+    return result;
+}
+
+TEST(HeckelDiff, IndexesOfInsertAndMove) {
+
+    std::vector<std::string> original {"A", "B", "C"};
+    std::vector<std::string> updated {"X", "B", "C", "A"};
+
+    HeckelDiff::Algorithm<std::string> h;
+    const auto changes = h.diff_indexes(original, updated);
+
+    EXPECT_EQ(changes.inserted, (std::vector<size_t> {0}));
+    EXPECT_TRUE(changes.deleted.empty());
+    ASSERT_EQ(changes.moved.size(), 1u);
+    EXPECT_EQ(changes.moved[0].from, 0u);
+    EXPECT_EQ(changes.moved[0].to, 3u);
+    EXPECT_EQ(applyIndexDiff(original, updated, changes), updated);
+}
+
+TEST(HeckelDiff, IndexesOfDeletesUseOriginalPositions) {
+
+    std::vector<std::string> original {"A", "X", "B", "X"};
+    std::vector<std::string> updated {"B", "X"};
+
+    HeckelDiff::Algorithm<std::string> h;
+    const auto changes = h.diff_indexes(original, updated);
+
+    EXPECT_EQ(changes.deleted, (std::vector<size_t> {0, 1}));
+    EXPECT_TRUE(changes.inserted.empty());
+    EXPECT_TRUE(changes.moved.empty());
+    EXPECT_EQ(applyIndexDiff(original, updated, changes), updated);
+}
+
+TEST(HeckelDiff, IndexesWithEmptyLists) {
+
+    const std::vector<size_t> empty {};
+    const std::vector<size_t> items {7, 8};
+
+    HeckelDiff::Algorithm<size_t> h;
+
+    const auto none = h.diff_indexes(empty, empty);
+    EXPECT_TRUE(none.deleted.empty() && none.inserted.empty() && none.moved.empty());
+
+    EXPECT_EQ(h.diff_indexes(empty, items).inserted, (std::vector<size_t> {0, 1}));
+    EXPECT_EQ(h.diff_indexes(items, empty).deleted, (std::vector<size_t> {0, 1}));
+}
+
+// Random lists, from all repeats to mostly unique. The seed is fixed so failures can be reproduced.
+TEST(HeckelDiff, ApplyingIndexesProducesUpdatedList) {
+
+    std::mt19937 random(1);
+    HeckelDiff::Algorithm<size_t> h;
+
+    for (size_t i = 0; i < 5000; ++i) {
+
+        const auto distinct_items = 1 + random() % 30;
+
+        std::vector<size_t> original(random() % 20);
+        std::vector<size_t> updated(random() % 20);
+
+        for (auto &item : original) { item = random() % distinct_items; }
+        for (auto &item : updated) { item = random() % distinct_items; }
+
+        const auto changes = h.diff_indexes(original, updated);
+
+        ASSERT_EQ(applyIndexDiff(original, updated, changes), updated) << "random list " << i;
+
+        // both methods must describe the same diff
+        auto items = h.diff(original, updated);
+        std::vector<size_t> deleted, inserted, moved;
+
+        for (const auto &index : changes.deleted) { deleted.push_back(original[index]); }
+        for (const auto &index : changes.inserted) { inserted.push_back(updated[index]); }
+        for (const auto &move : changes.moved) { moved.push_back(updated[move.to]); }
+
+        ASSERT_EQ(items[HeckelDiff::DELETED], deleted) << "random list " << i;
+        ASSERT_EQ(items[HeckelDiff::INSERTED], inserted) << "random list " << i;
+        ASSERT_EQ(items[HeckelDiff::MOVED], moved) << "random list " << i;
+    }
 }
