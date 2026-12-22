@@ -123,4 +123,4 @@ namespace HeckelDiff {
     };
 }
 
-#endif //${name}
+#endif  // HeckelDiff_H
