@@ -1,6 +1,6 @@
 /*
  * Copyright 2017 Rowun Giles - http://github.com/rowungiles
- * http://documents.scribd.com/docs/10ro9oowpo1h81pgh1as.pdf
+ * https://doi.org/10.1145/359460.359467
  */
 
 #include "../include/heckel_diff.hpp"
@@ -21,26 +21,14 @@ namespace HeckelDiff {
                                   std::unordered_map<T, std::unique_ptr<Entry>> &symbol_table,
                                   std::function<void(Entry *&entry, const T &l_item)> &lambda) {
 
-        std::unique_ptr<Entry> entry_ptr = nullptr;
-        Entry *entry;
-        auto is_new_item = false;
+        auto &slot = symbol_table[item];
 
-        if (symbol_table[item]) {
-
-            entry = symbol_table[item].get();
-
-        } else {
-
-            entry_ptr = std::make_unique<Entry>();
-            entry = entry_ptr.get();
-            is_new_item = true;
+        if (!slot) {
+            slot = std::make_unique<Entry>();
         }
 
+        Entry *entry = slot.get();
         lambda(entry, item);
-
-        if (is_new_item) {
-            symbol_table[item] = std::move(entry_ptr);
-        }
     }
 
     // Pass 1: Put new text into entry table
@@ -61,7 +49,7 @@ namespace HeckelDiff {
             i += 1;
         };
 
-        for (auto it = n.begin(); n.end() > it; it += 1) {
+        while (i < n.size()) {
             index_item(n[i], symbol_table, l);
         }
     }
@@ -72,20 +60,17 @@ namespace HeckelDiff {
                              std::unordered_map<T, std::unique_ptr<Entry>> &symbol_table,
                              std::vector<Record<T>> &oa) {
 
-        size_t i = 0;
+        size_t i = o.size();
 
         std::function<void(Entry *&entry, const T &item)> l = [&oa, &i](Entry *&entry, const T &l_item) {
-
             entry->oc += 1;
-            entry->all_old_indexes. push(i);
-
+            entry->all_old_indexes.push(i);
             oa[i] = Record<T>(l_item, entry);
-
-            i += 1;
         };
 
-        // go backwards to preserve the order of stack indexes
-        for (auto it = o.end(); o.begin() != it; it -= 1) {
+        // go backwards so the top of each entry's stack is its lowest old index
+        while (i > 0) {
+            i -= 1;
             index_item(o[i], symbol_table, l);
         }
     }
@@ -103,23 +88,12 @@ namespace HeckelDiff {
 
         for (const auto &record : na) {
 
-            if (new_index >= oa.size()) {
-                return;
-            }
-
             auto &entry = record.entry;
 
             auto old_index = entry->all_old_indexes.top();
             entry->all_old_indexes.pop();
 
-            // if we find an item that has moved but that may have had variance from oc to nc, allow a reverse lookup
-            if (old_index != NotFound && na[new_index] == oa[old_index]) {
-
-                na[new_index].set_index(old_index);
-            }
-
-            if (entry->nc == entry->oc && entry->oc > 0) {
-
+            if (old_index != NotFound) {
                 oa[old_index].set_index(new_index);
                 na[new_index].set_index(old_index);
             }
@@ -142,15 +116,13 @@ namespace HeckelDiff {
                 const auto new_index = i + direction;
                 const auto old_index = index + direction;
 
-                if (new_index >= na.size() || new_index >= oa.size()) {
+                if (new_index >= na.size() || old_index >= oa.size()) {
                     return;
                 }
 
-                if (old_index >= na.size() || old_index >= oa.size()) {
-                    return;
-                }
-
-                if (na[new_index] != oa[old_index]) {
+                if (na[new_index].type != Record<T>::SymbolTableEntry ||
+                    oa[old_index].type != Record<T>::SymbolTableEntry ||
+                    na[new_index].entry != oa[old_index].entry) {
                     return;
                 }
 
@@ -207,31 +179,12 @@ namespace HeckelDiff {
 
     template<typename T>
     std::vector<T> Algorithm<T>::populate_deleted_items(const std::vector<Record<T>> &oa) {
-
         std::vector<T> deleted;
-
-        // keep track of the number of times an item is deleted. Use this count to avoid deleting duplicates.
-        std::vector<size_t> counter(oa.size(), 0);
-
         for (const auto &record : oa) {
-
-            const auto &entry = record.entry;
-
-            const auto &old_index = entry->all_old_indexes.top();
-
-            if (old_index == NotFound) {
-                continue;
-            }
-
-            counter[old_index] += 1;
-
-            const auto &record_count = counter[old_index];
-
-            if (record_count > entry->nc || entry->nc == 0) {
+            if (record.index() == NotFound) {
                 deleted.push_back(record.value);
             }
         }
-
         return deleted;
     }
 
@@ -250,7 +203,7 @@ namespace HeckelDiff {
 
             } else {
 
-                if (record == oa[i]) {
+                if (record.index() == i) {
 
                     unchanged.push_back(record.value);
 

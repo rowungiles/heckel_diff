@@ -2,7 +2,9 @@
  * Copyright 2017 Rowun Giles - http://github.com/rowungiles
  */
 
+#include <algorithm>
 #include <chrono>
+#include <iomanip>
 #include "gtest/gtest.h"
 #include "heckel_diff.hpp"
 #include "helpers.hpp"
@@ -16,7 +18,7 @@ void checkExpectedType(const std::vector<T> *result, const std::vector<T> &actua
 
     auto expected = *result;
 
-    EXPECT_EQ(expected.size(), actual.size());
+    ASSERT_EQ(expected.size(), actual.size());
 
     for (size_t i = 0; i < actual.size(); ++i) {
         EXPECT_EQ(expected[i], actual[i]);
@@ -120,7 +122,8 @@ TEST(HeckelDiff, CharactersMoved) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    auto expected_moved = new std::vector<std::string> {"A", "D", "E"};
+    // "A" stays at index 0, so it is unchanged rather than moved
+    auto expected_moved = new std::vector<std::string> {"D", "E"};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, expected_moved, nullptr);
 
@@ -132,7 +135,7 @@ TEST(HeckelDiff, CharactersUnchanged) {
     std::vector<std::string> original {"A", "X", "C", "Y", "D", "W", "E", "A", "E"};
     std::vector<std::string> updated {"A", "B", "C", "D", "E"};
 
-    auto expected_unchanged = new std::vector<std::string> {"C"};
+    auto expected_unchanged = new std::vector<std::string> {"A", "C"};
 
     testExpectations<std::string>(original, updated, nullptr, nullptr, nullptr, expected_unchanged);
 
@@ -220,6 +223,9 @@ TEST(HeckelDiff, MixtureOfAllScenariosAndVariableLength) {
                                   expected_unchanged);
 
     delete expected_deleted;
+    delete expected_inserted;
+    delete expected_moved;
+    delete expected_unchanged;
 }
 
 static std::vector<std::string> delimited_reference_manual_o() {
@@ -234,7 +240,7 @@ static std::vector<std::string> delimited_reference_manual_n() {
     return HeckelDiffHelpers::components_seperated_by_delimiter(reference_manual_n, ' ');
 }
 
-// MARK: Testing the reference manual - http://documents.scribd.com/docs/10ro9oowpo1h81pgh1as.pdf
+// MARK: Testing the reference manual - https://doi.org/10.1145/359460.359467
 TEST(HeckelDiff, ReferenceManualInserted) {
 
     std::vector<std::string> original = delimited_reference_manual_o();
@@ -356,10 +362,12 @@ TEST(HeckelDiff, IGListKitWhenInsertingObjectsWithArrayOfEqualObjectsThatChangeC
     std::vector<std::string> updated  {"dog", "dog", "dog", "dog"};
 
     auto expected = new std::vector<std::string> {"dog", "dog"};
+    auto expected_moved = new std::vector<std::string> {};
 
-    testExpectations<std::string>(original, updated, expected, nullptr, nullptr, nullptr);
+    testExpectations<std::string>(original, updated, expected, nullptr, expected_moved, expected);
 
     delete expected;
+    delete expected_moved;
 }
 
 TEST(HeckelDiff, IGListKitWhenDeletingObjectsWithArrayOfEqualObjectsThatChangeCountMatches) {
@@ -368,8 +376,38 @@ TEST(HeckelDiff, IGListKitWhenDeletingObjectsWithArrayOfEqualObjectsThatChangeCo
     std::vector<std::string> updated  {"dog", "dog"};
 
     auto expected = new std::vector<std::string> {"dog", "dog"};
+    auto expected_moved = new std::vector<std::string> {};
 
-    testExpectations<std::string>(original, updated, nullptr, expected, nullptr, nullptr);
+    testExpectations<std::string>(original, updated, nullptr, expected, expected_moved, expected);
 
     delete expected;
+    delete expected_moved;
+}
+
+// MARK: Regressions found by fuzzing
+TEST(HeckelDiff, MatchesItemsBeyondOriginalLength) {
+
+    std::vector<size_t> original {3};
+    std::vector<size_t> updated {0, 2, 3, 1, 1, 2};
+
+    std::vector<size_t> expected_inserted {0, 2, 1, 1, 2};
+    std::vector<size_t> expected_deleted {};
+    std::vector<size_t> expected_moved {3};
+    std::vector<size_t> expected_unchanged {};
+
+    testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
+                             &expected_moved, &expected_unchanged);
+}
+TEST(HeckelDiff, OldItemIsMatchedAtMostOnce) {
+
+    std::vector<size_t> original {2, 0, 3};
+    std::vector<size_t> updated {0, 2, 0};
+
+    std::vector<size_t> expected_inserted {0};
+    std::vector<size_t> expected_deleted {3};
+    std::vector<size_t> expected_moved {0, 2};
+    std::vector<size_t> expected_unchanged {};
+
+    testExpectations<size_t>(original, updated, &expected_inserted, &expected_deleted,
+                             &expected_moved, &expected_unchanged);
 }
