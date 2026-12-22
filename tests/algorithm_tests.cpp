@@ -222,6 +222,9 @@ TEST(HeckelDiff, MixtureOfAllScenariosAndVariableLength) {
                                   expected_unchanged);
 
     delete expected_deleted;
+    delete expected_inserted;
+    delete expected_moved;
+    delete expected_unchanged;
 }
 
 static std::vector<std::string> delimited_reference_manual_o() {
