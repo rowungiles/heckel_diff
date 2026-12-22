@@ -2,7 +2,9 @@
  * Copyright 2017 Rowun Giles - http://github.com/rowungiles
  */
 
+#include <algorithm>
 #include <chrono>
+#include <iomanip>
 #include "gtest/gtest.h"
 #include "heckel_diff.hpp"
 #include "helpers.hpp"
