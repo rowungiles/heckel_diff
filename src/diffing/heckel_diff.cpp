@@ -191,31 +191,12 @@ namespace HeckelDiff {
 
     template<typename T>
     std::vector<T> Algorithm<T>::populate_deleted_items(const std::vector<Record<T>> &oa) {
-
         std::vector<T> deleted;
-
-        // keep track of the number of times an item is deleted. Use this count to avoid deleting duplicates.
-        std::vector<size_t> counter(oa.size(), 0);
-
         for (const auto &record : oa) {
-
-            const auto &entry = record.entry;
-
-            const auto &old_index = entry->all_old_indexes.top();
-
-            if (old_index == NotFound) {
-                continue;
-            }
-
-            counter[old_index] += 1;
-
-            const auto &record_count = counter[old_index];
-
-            if (record_count > entry->nc || entry->nc == 0) {
+            if (record.index() == NotFound) {
                 deleted.push_back(record.value);
             }
         }
-
         return deleted;
     }
 
